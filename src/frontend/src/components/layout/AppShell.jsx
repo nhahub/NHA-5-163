@@ -16,13 +16,11 @@ import { Link, useRouter } from '../../lib/router.jsx';
 import { useAppState } from '../../context/AppStateContext.jsx';
 import { APP_CONFIG } from '../../config/env.js';
 import { Badge } from '../ui/index.js';
-
-function initials(name = '') {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'CC';
-}
+import { Avatar } from '../ui/Kit.jsx';
+import { useT } from '../../lib/i18n.jsx';
 
 function Brand({ compact = false }) {
+  const { t } = useT();
   return (
     <Link to="/" className="flex items-center gap-3">
       <img
@@ -32,7 +30,7 @@ function Brand({ compact = false }) {
       />
       <div className="leading-tight">
         <span className="block text-[17px] font-bold tracking-tight text-ink">Career Copilot</span>
-        {!compact && <span className="block text-xs text-slate-400">AI career &amp; salary</span>}
+        {!compact && <span className="block text-xs text-slate-400">{t('AI career & salary')}</span>}
       </div>
     </Link>
   );
@@ -40,8 +38,9 @@ function Brand({ compact = false }) {
 
 export function AppShell({ activeRoute, children }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { user, authConfigured, activeAnalysis, signOut } = useAppState();
+  const { user, authConfigured, activeAnalysis, signOut, profilePhoto } = useAppState();
   const { navigate } = useRouter();
+  const { t } = useT();
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -65,7 +64,7 @@ export function AppShell({ activeRoute, children }) {
 
   const renderNav = (onNavigate) => (
     <div className="space-y-1">
-      <p className="px-3 pb-2 text-[11px] font-bold tracking-[0.14em] text-slate-400 uppercase">Menu</p>
+      <p className="px-3 pb-2 text-[11px] font-bold tracking-[0.14em] text-slate-400 uppercase">{t('Menu')}</p>
       {nav.map((item) => {
         const Icon = item.icon;
         const isActive = activeRoute === item.id;
@@ -82,7 +81,7 @@ export function AppShell({ activeRoute, children }) {
             }`}
           >
             <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
           </Link>
         );
       })}
@@ -94,24 +93,22 @@ export function AppShell({ activeRoute, children }) {
       <div className="rounded-2xl border border-transparent bg-night p-4 text-white dark:border-slate-200">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-brand-300" aria-hidden="true" />
-          <span className="text-sm font-semibold">Private &amp; secure</span>
+          <span className="text-sm font-semibold">{t('Private & secure')}</span>
         </div>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-          Your CV is stored privately on AWS S3 and never shared.
+          {t('Your CV is stored privately on AWS S3 and never shared.')}
         </p>
       </div>
 
       {!authConfigured && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
-          <b>Preview mode:</b> {APP_CONFIG.isApiConfigured ? 'API connected' : 'API URL not configured'}
+          <b>{t('Preview mode:')}</b> {APP_CONFIG.isApiConfigured ? t('API connected') : t('API URL not configured')}
         </div>
       )}
 
       {user ? (
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-600">
-            {initials(user.name)}
-          </div>
+          <Link to="/account" onClick={onNavigate} aria-label={t('Profile')}><Avatar name={user.name} photo={profilePhoto} size={40} /></Link>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-ink">{user.name}</p>
             <p className="truncate text-xs text-slate-400">{user.email}</p>
@@ -123,7 +120,7 @@ export function AppShell({ activeRoute, children }) {
               signOut();
               navigate('/login');
             }}
-            aria-label="Sign out"
+            aria-label={t('Sign out')}
             className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -136,7 +133,7 @@ export function AppShell({ activeRoute, children }) {
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
         >
           <LogIn className="h-4 w-4" aria-hidden="true" />
-          <span>Sign in</span>
+          <span>{t('Sign in')}</span>
         </Link>
       )}
     </div>
@@ -148,13 +145,13 @@ export function AppShell({ activeRoute, children }) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
       >
-        Skip to main content
+        {t('Skip to main content')}
       </a>
 
       {/* Desktop sidebar */}
       <aside
-        aria-label="Primary navigation"
-        className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-slate-200 bg-surface lg:flex"
+        aria-label={t('Primary navigation')}
+        className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-e border-slate-200 bg-surface lg:flex"
       >
         <div className="px-6 pt-7 pb-8">
           <Brand />
@@ -168,13 +165,13 @@ export function AppShell({ activeRoute, children }) {
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
           <Brand compact />
           <div className="flex items-center gap-2">
-            {activeAnalysis?.isDemoData && <Badge tone="warning">Demo</Badge>}
+            {activeAnalysis?.isDemoData && <Badge tone="warning">{t('Demo')}</Badge>}
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-label={mobileMenuOpen ? t('Close navigation menu') : t('Open navigation menu')}
               className="rounded-lg p-2 text-slate-600 transition hover:bg-slate-100"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -187,7 +184,7 @@ export function AppShell({ activeRoute, children }) {
             <div className="fixed inset-0 bg-night/50" onClick={() => setMobileMenuOpen(false)} aria-hidden="true" />
             <aside
               id="mobile-nav-drawer"
-              aria-label="Mobile navigation"
+              aria-label={t('Mobile navigation')}
               className="relative flex h-full w-72 max-w-[85vw] flex-col bg-surface shadow-xl"
             >
               <div className="flex items-center justify-between px-5 py-5">
@@ -195,7 +192,7 @@ export function AppShell({ activeRoute, children }) {
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
+                  aria-label={t('Close navigation menu')}
                   className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
                 >
                   <X className="h-5 w-5" />
@@ -213,8 +210,8 @@ export function AppShell({ activeRoute, children }) {
 
         <footer className="px-6 py-5 text-xs text-slate-400 lg:px-10">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <span>Career Copilot &middot; Guidance and estimates are informational only.</span>
-            <span>Scores and salary ranges are estimates, not guarantees.</span>
+            <span>Career Copilot &middot; {t('Guidance and estimates are informational only.')}</span>
+            <span>{t('Scores and salary ranges are estimates, not guarantees.')}</span>
           </div>
         </footer>
       </div>

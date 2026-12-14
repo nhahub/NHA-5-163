@@ -1,4 +1,5 @@
-import { Coins, Target, TrendingUp, Mail, ShieldCheck } from 'lucide-react';
+import { Coins, Target, TrendingUp, Mail, ShieldCheck, Languages } from 'lucide-react';
+import { useT } from '../../lib/i18n.jsx';
 
 const POINTS = [
   { icon: Coins, text: 'Realistic salary ranges in EGP' },
@@ -9,11 +10,12 @@ const POINTS = [
 
 /** Split layout used by Sign in and Create account, as in the Figma "Sign up" screen. */
 export function AuthLayout({ children }) {
+  const { t, lang, setLang } = useT();
   return (
     <div className="flex min-h-screen bg-surface text-ink">
       <aside className="relative hidden w-[44%] max-w-[620px] flex-col justify-between overflow-hidden bg-night p-12 text-white lg:flex">
         <div
-          className="pointer-events-none absolute -top-40 -right-40 h-[520px] w-[520px] rounded-full bg-brand-600/25 blur-3xl"
+          className="pointer-events-none absolute -top-40 -end-40 h-[520px] w-[520px] rounded-full bg-brand-600/25 blur-3xl"
           aria-hidden="true"
         />
         <div className="relative flex items-center gap-3">
@@ -23,7 +25,7 @@ export function AuthLayout({ children }) {
 
         <div className="relative space-y-8">
           <h1 className="text-4xl leading-tight font-extrabold tracking-tight xl:text-[44px]">
-            Your AI copilot for Egypt’s tech job market.
+            {t('Your AI copilot for Egypt’s tech job market.')}
           </h1>
           <ul className="space-y-4">
             {POINTS.map(({ icon: Icon, text }) => (
@@ -31,7 +33,7 @@ export function AuthLayout({ children }) {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/10">
                   <Icon className="h-4 w-4 text-brand-300" aria-hidden="true" />
                 </span>
-                {text}
+                {t(text)}
               </li>
             ))}
           </ul>
@@ -39,11 +41,15 @@ export function AuthLayout({ children }) {
 
         <p className="relative flex items-center gap-2 text-xs text-slate-400">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Built on AWS · Bedrock · SageMaker · Cognito
+          {t('Built on AWS')} · Bedrock · SageMaker · Cognito
         </p>
       </aside>
 
-      <main id="main-content" className="flex flex-1 items-center justify-center px-5 py-10 sm:px-10">
+      <main id="main-content" className="relative flex flex-1 items-center justify-center px-5 py-10 sm:px-10">
+        <button type="button" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
+          className="absolute top-5 end-5 inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold text-slate-500 hover:bg-slate-100 hover:text-ink">
+          <Languages className="h-4 w-4" aria-hidden="true" />{lang === 'ar' ? 'English' : 'العربية'}
+        </button>
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <img src="/logo.png" alt="" className="h-10 w-10 rounded-full" />

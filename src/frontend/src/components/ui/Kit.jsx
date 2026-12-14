@@ -99,3 +99,20 @@ export function matchLabel(score) {
   if (score >= 30) return 'Partial match';
   return 'Low match';
 }
+
+/** Round avatar: the profile photo when there is one, otherwise the user's initials. */
+export function Avatar({ name = '', photo = null, size = 40, className = '' }) {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  const initials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'CC';
+  return photo ? (
+    <img src={photo} alt="" className={`shrink-0 rounded-full object-cover ${className}`} style={{ width: size, height: size }} />
+  ) : (
+    <span
+      className={`flex shrink-0 items-center justify-center rounded-full bg-brand-50 font-bold text-brand-600 ${className}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.34) }}
+      aria-hidden="true"
+    >
+      {initials}
+    </span>
+  );
+}

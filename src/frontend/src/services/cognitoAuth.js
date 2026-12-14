@@ -223,3 +223,29 @@ export async function cognitoDeleteUser() {
   await call('DeleteUser', { AccessToken: token });
   saveSession(null);
 }
+
+/**
+ * Changes the signed-in user's display name (Cognito "name" attribute), then refreshes the
+ * tokens so the new name is in the ID token. Returns the updated AuthUser.
+ */
+export async function cognitoUpdateName(name) {
+  const token = await getValidAccessToken();
+  if (!token) throw new CognitoError('NotAuthorizedException', 'Please sign in again.');
+  await call('UpdateUserAttributes', { AccessToken: token, UserAttributes: [{ Name: 'name', Value: name }] });
+  const s = getStoredCognitoSession();
+  if (s?.refreshToken) {
+    try {
+      const data = await call('InitiateAuth', {
+        AuthFlow: 'REFRESH_TOKEN_AUTH',
+        ClientId: APP_CONFIG.cognito.clientId,
+        AuthParameters: { REFRESH_TOKEN: s.refreshToken },
+      });
+      const next = sessionFromAuthResult(data.AuthenticationResult, s);
+      saveSession(next);
+      return userFromIdToken(next.idToken);
+    } catch {
+      /* the name is saved in Cognito; the token will show it after the next refresh */
+    }
+  }
+  return { ...userFromIdToken(s?.idToken || ''), name };
+}

@@ -1,7 +1,7 @@
 """
 Career Copilot - Application Copilot Lambda (Amazon Bedrock)
 
-POST /copilot/{type}   type = cover_letter | interview | skill_plan
+POST /copilot/{type}   type = cover_letter | interview | skill_plan | answer_feedback
 
 Request body (JSON):
 {
@@ -12,7 +12,10 @@ Request body (JSON):
   "skills_missing": ["AWS SageMaker", "MLOps"],
   "tone": "professional",        # cover_letter only: professional | friendly | confident
   "length_words": 250,           # cover_letter only
-  "language": "en"               # en | ar
+  "language": "en",              # en | ar
+  "question": "...",             # answer_feedback only: the interview question
+  "how_to_answer": "...",        # answer_feedback only: the tip shown with the question
+  "answer": "..."                # answer_feedback only: the user's practice answer
 }
 
 Environment variables (Lambda > Configuration > Environment variables):
@@ -69,6 +72,12 @@ def build_prompt(kind, d):
         f"Matched skills: {', '.join(d.get('skills_matched', []))}\n"
         f"Missing skills: {', '.join(d.get('skills_missing', []))}"
     )
+    if kind == "answer_feedback":
+        user_data += (
+            f"\n\nInterview question: {d.get('question', '')[:600]}\n"
+            f"Hint shown to the candidate: {d.get('how_to_answer', '')[:800]}\n"
+            f"Candidate's practice answer:\n{d.get('answer', '')[:3000]}"
+        )
 
     if kind == "cover_letter":
         instructions = (
@@ -98,8 +107,21 @@ def build_prompt(kind, d):
             '{"weeks":[{"weeks":"Wk 1-2","skill":"...","goal":"...","project":"...",'
             '"resource":"..."}]}'
         )
+    elif kind == "answer_feedback":
+        instructions = (
+            f"You are an interview coach. Evaluate the candidate's practice answer to the interview question above, "
+            f"for this job and this CV. Use the REFERENCE MATERIAL (e.g. the STAR method) when relevant. Write in {lang}. "
+            "Judge: does it answer the question directly, is it specific with a real example, is it structured "
+            "(STAR for behavioural questions), does it show the skills the job needs, is the length right "
+            "(about 1-2 minutes spoken), and is it honest. Score from 0 to 10 (0-4 weak, 5-7 good, 8-10 strong). "
+            "Give 2-3 strengths and 2-3 concrete improvements, each one short sentence. Then write an improved "
+            "version of the answer (80-150 words) that keeps ONLY facts the candidate wrote or that appear in the "
+            "CV summary - never invent projects, employers, numbers or results. "
+            "Return ONLY valid JSON, no markdown:\n"
+            '{"score":7,"strengths":["..."],"improvements":["..."],"improved_answer":"..."}'
+        )
     else:
-        raise ValueError("type must be cover_letter, interview or skill_plan")
+        raise ValueError("type must be cover_letter, interview, skill_plan or answer_feedback")
     return user_data, instructions
 
 
@@ -113,6 +135,7 @@ def retrieve_context(kind, d, k=4):
         "skill_plan": f"free learning resources and courses for {missing}",
         "interview": f"interview preparation tips and technical topics for {d.get('job_title', 'tech')} role",
         "cover_letter": "how to write a strong honest cover letter structure and tips",
+        "answer_feedback": "how to answer interview questions STAR method behavioural technical tips",
     }
     try:
         r = kb_runtime.retrieve(
@@ -212,6 +235,24 @@ def parse_json(text, kind):
     raise json.JSONDecodeError("No usable JSON found", text, 0)
 
 
+def parse_feedback(text):
+    """Finds the feedback object ({"score": ..., ...}) in the model output."""
+    for obj in _json_objects((text or "").strip()):
+        if "score" in obj:
+            try:
+                score = max(0, min(10, round(float(obj.get("score", 0)))))
+            except (TypeError, ValueError):
+                score = 0
+            as_list = lambda v: [str(x).strip() for x in v if str(x).strip()][:5] if isinstance(v, list) else []
+            return {
+                "score": score,
+                "strengths": as_list(obj.get("strengths")),
+                "improvements": as_list(obj.get("improvements")),
+                "improved_answer": str(obj.get("improved_answer") or "").strip(),
+            }
+    raise json.JSONDecodeError("No feedback JSON found", text or "", 0)
+
+
 def respond(code, body):
     return {"statusCode": code, "headers": CORS, "body": json.dumps(body, ensure_ascii=False)}
 
@@ -227,10 +268,12 @@ def lambda_handler(event, context):
         data = json.loads(event.get("body") or "{}")
         if not data.get("job_description") or not data.get("cv_summary"):
             return respond(400, {"error": "job_description and cv_summary are required"})
+        if kind == "answer_feedback" and (not data.get("question") or not str(data.get("answer", "")).strip()):
+            return respond(400, {"error": "question and answer are required"})
 
         user_data, instructions = build_prompt(kind, data)
         reference, sources = retrieve_context(kind, data)
-        max_tokens = 1200 if kind == "cover_letter" else 2500  # 8 questions / 6-week plan need more room
+        max_tokens = 1200 if kind in ("cover_letter", "answer_feedback") else 2500  # 8 questions / 6-week plan need more room
         text, stop_reason, usage = call_bedrock(user_data, instructions, reference, max_tokens)
 
         # Masking (e.g. an email replaced by {EMAIL}) also reports guardrail_intervened,
@@ -241,6 +284,14 @@ def lambda_handler(event, context):
         result = {"type": kind, "model": MODEL_ID, "usage": usage, "sources": sources}
         if kind == "cover_letter":
             result["text"] = text.strip()
+        elif kind == "answer_feedback":
+            try:
+                parsed = parse_feedback(text)
+            except json.JSONDecodeError:
+                print("Feedback JSON parse failed, retrying. Output start:", text[:300].replace("\n", " "))
+                text, stop_reason, usage = call_bedrock(user_data, instructions, reference, max_tokens)
+                parsed = parse_feedback(text)
+            result.update(parsed)
         else:
             try:
                 parsed = parse_json(text, kind)

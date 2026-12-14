@@ -1,7 +1,9 @@
 import { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
+import { useT } from '../../lib/i18n.jsx';
 
 export function Dialog({ open, onClose, title, description, children, footer }) {
+  const { t } = useT();
   const titleId = useId();
   const descId = useId();
 
@@ -43,7 +45,7 @@ export function Dialog({ open, onClose, title, description, children, footer }) 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label={t('Close')}
             className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" aria-hidden="true" />

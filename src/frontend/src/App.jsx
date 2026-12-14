@@ -12,6 +12,7 @@ import { HistoryPage } from './pages/HistoryPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
+import { LangProvider } from './lib/i18n.jsx';
 
 function AppRoutes() {
   const { pathname } = useRouter();
@@ -65,10 +66,12 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <RouterProvider>
-      <AppStateProvider>
-        <AppRoutes />
-      </AppStateProvider>
-    </RouterProvider>
+    <LangProvider>
+      <RouterProvider>
+        <AppStateProvider>
+          <AppRoutes />
+        </AppStateProvider>
+      </RouterProvider>
+    </LangProvider>
   );
 }

@@ -6,11 +6,13 @@ import { APP_CONFIG } from '../config/env.js';
 import { getAuthStatusSummary, loginWithEmail } from '../services/authAdapter.js';
 import { isValidEmail } from '../utils/validation.js';
 import { Alert, Button, Card, CardBody, InputField } from '../components/ui/index.js';
+import { useT } from '../lib/i18n.jsx';
 
 export function LoginPage() {
   const { setSession } = useAppState();
   const { navigate } = useRouter();
   const authStatus = getAuthStatusSummary();
+  const { t } = useT();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,14 +24,14 @@ export function LoginPage() {
   const validate = () => {
     const nextErrors = {};
     if (!email.trim()) {
-      nextErrors.email = 'Email address is required.';
+      nextErrors.email = t('Email address is required.');
     } else if (!isValidEmail(email)) {
-      nextErrors.email = 'Please enter a valid email address.';
+      nextErrors.email = t('Please enter a valid email address.');
     }
     if (!password) {
-      nextErrors.password = 'Password is required.';
+      nextErrors.password = t('Password is required.');
     } else if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.';
+      nextErrors.password = t('Password must be at least 6 characters.');
     }
     setFieldErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -46,7 +48,7 @@ export function LoginPage() {
       setSession(user, token);
       navigate('/analyze');
     } catch (err) {
-      setFormError(err?.message || 'Unable to sign in right now. Please try again.');
+      setFormError(t(err?.message || 'Unable to sign in right now. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -55,9 +57,9 @@ export function LoginPage() {
   return (
     <div className="mx-auto max-w-md py-4">
       <div className="mb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink">Sign in</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('Sign in')}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Access Career Copilot to compare your CV with target roles and prepare applications.
+          {t('Access Career Copilot to compare your CV with target roles and prepare applications.')}
         </p>
       </div>
 
@@ -80,7 +82,7 @@ export function LoginPage() {
 
             <InputField
               id="login-email"
-              label="Email address"
+              label={t('Email address')}
               type="email"
               required
               autoComplete="email"
@@ -93,20 +95,20 @@ export function LoginPage() {
 
             <InputField
               id="login-password"
-              label="Password"
+              label={t('Password')}
               type={showPassword ? 'text' : 'password'}
               required
               autoComplete="current-password"
               leftIcon={Lock}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
+              placeholder={t('Enter your password')}
               error={fieldErrors.password}
               rightAdornment={
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('Hide password') : t('Show password')}
                   className="rounded-md p-1 text-slate-400 transition hover:text-slate-700"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -121,20 +123,20 @@ export function LoginPage() {
               disabled={!authStatus.configured && !APP_CONFIG.isDev}
               className="w-full"
             >
-              <span>{authStatus.configured ? 'Sign in' : 'Continue in dev preview'}</span>
+              <span>{authStatus.configured ? t('Sign in') : t('Continue in dev preview')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4 text-sm text-slate-600">
               <span>
-                Need an account?{' '}
+                {t('Need an account?')}{' '}
                 <Link to="/register" className="font-semibold text-[#4F46E5] hover:underline">
-                  Create one
+                  {t('Create one')}
                 </Link>
               </span>
               {!authStatus.configured && (
                 <Link to="/analyze" className="text-xs font-medium text-slate-500 hover:text-ink hover:underline">
-                  Skip to New analysis
+                  {t('Skip to New analysis')}
                 </Link>
               )}
             </div>

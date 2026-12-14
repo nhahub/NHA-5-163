@@ -19,6 +19,7 @@ import {
   InputField,
   SelectField,
 } from '../components/ui/index.js';
+import { useT } from '../lib/i18n.jsx';
 
 const TARGET_ROLES = MODEL_JOB_TITLES;
 
@@ -26,6 +27,7 @@ export function RegisterPage() {
   const { setSession } = useAppState();
   const { navigate } = useRouter();
   const authStatus = getAuthStatusSummary();
+  const { t } = useT();
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -52,25 +54,25 @@ export function RegisterPage() {
   const validate = () => {
     const next = {};
     if (!formData.fullName.trim()) {
-      next.fullName = 'Full name is required.';
+      next.fullName = t('Full name is required.');
     }
     if (!formData.email.trim()) {
-      next.email = 'Email address is required.';
+      next.email = t('Email address is required.');
     } else if (!isValidEmail(formData.email)) {
-      next.email = 'Please enter a valid email address.';
+      next.email = t('Please enter a valid email address.');
     }
     if (!formData.password) {
-      next.password = 'Password is required.';
+      next.password = t('Password is required.');
     } else if (
       formData.password.length < 8 ||
       !/[a-z]/.test(formData.password) ||
       !/[A-Z]/.test(formData.password) ||
       !/[0-9]/.test(formData.password)
     ) {
-      next.password = 'Use at least 8 characters with upper-case, lower-case letters and a number.';
+      next.password = t('Use at least 8 characters with upper-case, lower-case letters and a number.');
     }
     if (formData.confirmPassword !== formData.password) {
-      next.confirmPassword = 'Passwords do not match.';
+      next.confirmPassword = t('Passwords do not match.');
     }
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -91,7 +93,7 @@ export function RegisterPage() {
       setSession(res.user, res.token);
       navigate('/analyze');
     } catch (err) {
-      setFormError(err?.message || 'Unable to create account right now. Please try again.');
+      setFormError(t(err?.message || 'Unable to create account right now. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -102,7 +104,7 @@ export function RegisterPage() {
     setFormError('');
     setInfo('');
     if (!/^\d{6}$/.test(code.trim())) {
-      setFormError('Enter the 6-digit code from the email.');
+      setFormError(t('Enter the 6-digit code from the email.'));
       return;
     }
     setLoading(true);
@@ -115,7 +117,7 @@ export function RegisterPage() {
       setSession(user, token);
       navigate('/analyze');
     } catch (err) {
-      setFormError(err?.message || 'Could not confirm the account.');
+      setFormError(t(err?.message || 'Could not confirm the account.'));
     } finally {
       setLoading(false);
     }
@@ -125,9 +127,9 @@ export function RegisterPage() {
     setFormError('');
     try {
       await resendConfirmationCode(formData.email);
-      setInfo('A new code was sent to your email.');
+      setInfo(t('A new code was sent to your email.'));
     } catch (err) {
-      setFormError(err?.message || 'Could not resend the code.');
+      setFormError(t(err?.message || 'Could not resend the code.'));
     }
   };
 
@@ -135,9 +137,9 @@ export function RegisterPage() {
     return (
       <div className="mx-auto max-w-md py-4">
         <div className="mb-6">
-          <h1 className="text-3xl font-extrabold tracking-tight text-ink">Confirm your email</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('Confirm your email')}</h1>
           <p className="mt-1 text-sm text-slate-600">
-            We sent a 6-digit code to <strong>{pendingConfirm.destination}</strong>. Check your inbox (and spam folder).
+            {t('We sent a 6-digit code to')} <strong dir="ltr">{pendingConfirm.destination}</strong>. {t('Check your inbox (and spam folder).')}
           </p>
         </div>
         <Card className="!border-0 !bg-transparent !shadow-none">
@@ -147,7 +149,7 @@ export function RegisterPage() {
               {info && <Alert variant="success">{info}</Alert>}
               <InputField
                 id="reg-code"
-                label="Verification code"
+                label={t('Verification code')}
                 required
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -157,13 +159,13 @@ export function RegisterPage() {
                 placeholder="123456"
               />
               <Button type="submit" variant="primary" loading={loading} className="w-full">
-                <span>Confirm and sign in</span>
+                <span>{t('Confirm and sign in')}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
               <p className="border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
-                Didn&apos;t get it?{' '}
+                {t('Didn’t get it?')}{' '}
                 <button type="button" onClick={handleResend} className="font-semibold text-[#4F46E5] hover:underline">
-                  Resend code
+                  {t('Resend code')}
                 </button>
               </p>
             </form>
@@ -176,9 +178,9 @@ export function RegisterPage() {
   return (
     <div className="mx-auto max-w-md py-4">
       <div className="mb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight text-ink">Create account</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-ink">{t('Create account')}</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Set up your Career Copilot profile to analyze roles and organize application prep.
+          {t('Set up your Career Copilot profile to analyze roles and organize application prep.')}
         </p>
       </div>
 
@@ -201,19 +203,19 @@ export function RegisterPage() {
 
             <InputField
               id="reg-name"
-              label="Full name"
+              label={t('Full name')}
               required
               autoComplete="name"
               leftIcon={User}
               value={formData.fullName}
               onChange={handleChange('fullName')}
-              placeholder="e.g. Marwan Kamal"
+              placeholder={t('e.g. Marwan Kamal')}
               error={fieldErrors.fullName}
             />
 
             <InputField
               id="reg-email"
-              label="Email address"
+              label={t('Email address')}
               type="email"
               required
               autoComplete="email"
@@ -226,7 +228,7 @@ export function RegisterPage() {
 
             <SelectField
               id="reg-role"
-              label="Target role (optional)"
+              label={t('Target role (optional)')}
               value={formData.targetRole}
               onChange={handleChange('targetRole')}
             >
@@ -239,20 +241,20 @@ export function RegisterPage() {
 
             <InputField
               id="reg-password"
-              label="Password"
+              label={t('Password')}
               type={showPassword ? 'text' : 'password'}
               required
               autoComplete="new-password"
               leftIcon={Lock}
               value={formData.password}
               onChange={handleChange('password')}
-              placeholder="8+ chars, upper & lower case, a number"
+              placeholder={t('8+ chars, upper & lower case, a number')}
               error={fieldErrors.password}
               rightAdornment={
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('Hide password') : t('Show password')}
                   className="rounded-md p-1 text-slate-400 transition hover:text-slate-700"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -262,20 +264,20 @@ export function RegisterPage() {
 
             <InputField
               id="reg-confirm"
-              label="Confirm password"
+              label={t('Confirm password')}
               type={showConfirmPassword ? 'text' : 'password'}
               required
               autoComplete="new-password"
               leftIcon={Lock}
               value={formData.confirmPassword}
               onChange={handleChange('confirmPassword')}
-              placeholder="Re-enter your password"
+              placeholder={t('Re-enter your password')}
               error={fieldErrors.confirmPassword}
               rightAdornment={
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  aria-label={showConfirmPassword ? t('Hide password') : t('Show password')}
                   className="rounded-md p-1 text-slate-400 transition hover:text-slate-700"
                 >
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -290,14 +292,14 @@ export function RegisterPage() {
               disabled={!authStatus.configured && !APP_CONFIG.isDev}
               className="w-full"
             >
-              <span>{authStatus.configured ? 'Create account' : 'Continue in dev preview'}</span>
+              <span>{authStatus.configured ? t('Create account') : t('Continue in dev preview')}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
 
             <p className="border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
-              Already have an account?{' '}
+              {t('Already have an account?')}{' '}
               <Link to="/login" className="font-semibold text-[#4F46E5] hover:underline">
-                Sign in
+                {t('Sign in')}
               </Link>
             </p>
           </form>

@@ -75,3 +75,18 @@
 
 @keyframes cc-rise { from { opacity: 0; transform: translateY(8px); } }
 .cc-rise { animation: cc-rise 420ms ease-out both; }
+
+/* Arabic: Cairo font, no letter-spacing (it breaks joined Arabic letters), mirrored arrows */
+html[lang="ar"] { font-family: "Cairo", var(--font-sans); }
+html[dir="rtl"] * { letter-spacing: 0 !important; }
+html[dir="rtl"] .lucide-arrow-right,
+html[dir="rtl"] .lucide-arrow-left,
+html[dir="rtl"] .lucide-chevron-right { transform: scaleX(-1); }
+.cc-md h1 { font-size: 1.25rem; font-weight: 800; margin: 0 0 .75rem; }
+.cc-md h2 { font-size: 1.05rem; font-weight: 700; margin: 1.25rem 0 .5rem; color: var(--color-brand-600); }
+.cc-md p { margin: .4rem 0; line-height: 1.7; }
+.cc-md ul, .cc-md ol { margin: .4rem 0; padding-inline-start: 1.25rem; line-height: 1.7; }
+.cc-md ul { list-style: disc; }
+.cc-md ol { list-style: decimal; }
+.cc-md li { margin: .2rem 0; }
+.cc-md strong { font-weight: 700; }

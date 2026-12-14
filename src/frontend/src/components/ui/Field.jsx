@@ -12,7 +12,7 @@ function FieldWrapper({ id, label, required, hint, error, rightHeader, children 
             <label htmlFor={id} className="block text-sm font-semibold text-ink">
               {label}
               {required && (
-                <span className="ml-0.5 text-red-600" aria-hidden="true">
+                <span className="ms-0.5 text-red-600" aria-hidden="true">
                   *
                 </span>
               )}
@@ -56,7 +56,7 @@ export function InputField({
         <div className="relative">
           {LeftIcon && (
             <LeftIcon
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
           )}
@@ -66,8 +66,8 @@ export function InputField({
             aria-invalid={Boolean(error) || undefined}
             aria-describedby={[hintId, errorId].filter(Boolean).join(' ') || undefined}
             className={`w-full rounded-xl border bg-surface py-3 text-sm text-ink placeholder:text-slate-400 transition focus:outline-none focus:ring-2 ${
-              LeftIcon ? 'pl-10' : 'pl-3.5'
-            } ${rightAdornment ? 'pr-10' : 'pr-3.5'} ${
+              LeftIcon ? 'ps-10' : 'ps-3.5'
+            } ${rightAdornment ? 'pe-10' : 'pe-3.5'} ${
               error
                 ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
                 : 'border-slate-300 focus:border-[#4F46E5] focus:ring-[#4F46E5]/20'
@@ -75,7 +75,7 @@ export function InputField({
             {...props}
           />
           {rightAdornment && (
-            <div className="absolute top-1/2 right-3 -translate-y-1/2">{rightAdornment}</div>
+            <div className="absolute top-1/2 end-3 -translate-y-1/2">{rightAdornment}</div>
           )}
         </div>
       )}

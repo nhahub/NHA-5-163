@@ -59,3 +59,19 @@ export function savePlanProgress(analysisId, progress) {
     /* ignore */
   }
 }
+
+/** Interview practice answers and their feedback, per analysis (local only). */
+export function loadPractice(analysisId) {
+  try {
+    return JSON.parse(localStorage.getItem(`cc_practice_${analysisId}`) || '{}');
+  } catch {
+    return {};
+  }
+}
+export function savePractice(analysisId, data) {
+  try {
+    localStorage.setItem(`cc_practice_${analysisId}`, JSON.stringify(data));
+  } catch {
+    /* ignore */
+  }
+}

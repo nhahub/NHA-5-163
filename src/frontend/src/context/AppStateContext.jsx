@@ -1,15 +1,17 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   isAuthConfigured,
   loadStoredSession,
   logoutSession,
 } from '../services/authAdapter.js';
+import { getPhoto } from '../lib/userFiles.js';
 
 const AppStateContext = createContext(null);
 
 /**
  * Holds session & in-memory analysis state across route navigation.
- * Explicitly avoids persisting CV files, full CV text, or raw passwords in browser storage.
+ * Never stores raw passwords. The profile CV and photo are kept per user in IndexedDB (lib/userFiles.js)
+ * only when the user saves them on the Profile page.
  */
 export function AppStateProvider({ children }) {
   const [user, setUser] = useState(() => loadStoredSession());
@@ -18,6 +20,20 @@ export function AppStateProvider({ children }) {
   const [analysesById, setAnalysesById] = useState({});
   const [activeAnalysisId, setActiveAnalysisId] = useState(null);
   const [lastJobDescription, setLastJobDescription] = useState('');
+  const [profilePhoto, setProfilePhoto] = useState(null);
+
+  // Profile photo of the signed-in user (reloaded when it changes on the Profile page)
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (!user) { setProfilePhoto(null); return; }
+      getPhoto(user.id).then((p) => alive && setProfilePhoto(p || null));
+    };
+    load();
+    const onChange = (e) => { if (e.detail?.kind === 'photo') load(); };
+    window.addEventListener('cc-user-files', onChange);
+    return () => { alive = false; window.removeEventListener('cc-user-files', onChange); };
+  }, [user]);
 
   const setSession = useCallback((nextUser, token = null) => {
     setUser(nextUser);
@@ -90,6 +106,7 @@ export function AppStateProvider({ children }) {
       activeAnalysisId,
       activeAnalysis,
       lastJobDescription,
+      profilePhoto,
       setSession,
       signOut,
       saveAnalysis,
@@ -105,6 +122,7 @@ export function AppStateProvider({ children }) {
       activeAnalysisId,
       activeAnalysis,
       lastJobDescription,
+      profilePhoto,
       setSession,
       signOut,
       saveAnalysis,

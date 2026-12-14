@@ -251,6 +251,7 @@ export async function listAnalysisHistory(options = {}) {
       level: n.level,
       createdAt: n.createdAt,
       matchScore: n.matchScore,
+      matchLabel: n.matchLabel,
       salary: n.salary,
       isDemoData: false,
     };
@@ -267,4 +268,92 @@ export async function deleteAnalysis(analysisId, options = {}) {
 /** DELETE /results — deletes ALL of the user's analyses and uploaded CV files. */
 export async function deleteAllUserData(options = {}) {
   return apiRequest(API_ENDPOINTS.results, { method: 'DELETE', token: options.token });
+}
+
+/* ------------------------------------------------------------------------------------------
+ * Interview practice: feedback on the user's own answer.
+ * POST /copilot/answer_feedback  { ...copilot_input, question, how_to_answer, answer, language }
+ *   -> { score: 0-10, verdict, strengths: [], improvements: [], improved_answer }
+ * If the live Lambda has not been updated yet (it rejects the new type), a quick local check
+ * runs instead, so the button always gives the user something useful.
+ * ---------------------------------------------------------------------------------------- */
+
+const clampScore = (n) => Math.max(0, Math.min(10, Math.round(Number(n) || 0)));
+const verdictFor = (s) => (s >= 8 ? 'strong' : s >= 5 ? 'good' : 'weak');
+
+function normalizeFeedback(data, source) {
+  const list = (v) => (Array.isArray(v) ? v.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 5) : []);
+  const score = clampScore(data?.score);
+  return {
+    score,
+    verdict: verdictFor(score),
+    strengths: list(data?.strengths),
+    improvements: list(data?.improvements),
+    improvedAnswer: typeof data?.improved_answer === 'string' ? data.improved_answer.trim() : '',
+    source, // 'ai' | 'local'
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+const STOP = new Set('the a an and or to of in on for with your you is are be it this that as at by from about how what why when which will can into their them they our we i my me if not do does did have has had more most than then so such also very just use using answer question'.split(' '));
+const words = (s) => (String(s || '').toLowerCase().match(/[a-z؀-ۿ][a-z0-9+#.؀-ۿ-]{2,}/g) || []).filter((w) => !STOP.has(w));
+
+/** Rule-based check used when the AI is not available. Same output shape as the AI feedback. */
+export function localAnswerFeedback({ question, howToAnswer, answer, analysis, lang = 'en' }) {
+  const ar = lang === 'ar';
+  const text = String(answer || '').trim();
+  const count = text.split(/\s+/).filter(Boolean).length;
+  const lower = text.toLowerCase();
+  const strengths = [];
+  const improvements = [];
+  let score = 3;
+
+  // 1. Length
+  if (count >= 60 && count <= 260) { score += 2; strengths.push(ar ? 'طول الإجابة مناسب (حوالي دقيقة أو دقيقتين كلام).' : 'Good length — about one to two minutes when spoken.'); }
+  else if (count < 60) improvements.push(ar ? `الإجابة قصيرة (${count} كلمة). اكتب 60 كلمة على الأقل وفيها مثال حقيقي.` : `Your answer is short (${count} words). Aim for at least 60 words with a real example.`);
+  else improvements.push(ar ? 'الإجابة طويلة. ركّز على أهم نقطتين وخليها أقل من 250 كلمة.' : 'Your answer is long. Keep the two strongest points and stay under about 250 words.');
+
+  // 2. Covers the hint and the question
+  const hint = new Set([...words(howToAnswer), ...words(question)]);
+  const used = [...new Set(words(text))].filter((w) => hint.has(w));
+  if (used.length >= 4) { score += 2; strengths.push(ar ? 'بتجاوب على النقاط اللي السؤال بيدوّر عليها.' : 'You address the points the question is looking for.'); }
+  else if (used.length >= 2) { score += 1; improvements.push(ar ? 'اربط إجابتك أكتر بالسؤال واستخدم نصيحة "إزاي تجاوب".' : 'Link your answer more closely to the question and follow the "How to answer" tip.'); }
+  else improvements.push(ar ? 'الإجابة مش مرتبطة كفاية بالسؤال. ابدأ بجملة بتجاوب عليه مباشرة.' : 'The answer does not clearly address the question. Start with one sentence that answers it directly.');
+
+  // 3. Evidence: a concrete example, tools, numbers
+  const skills = [...(analysis?.skills?.matched || []), ...((analysis?.skills?.gaps || []).map((g) => g.name))];
+  const mentioned = skills.filter((s) => lower.includes(String(s).toLowerCase()));
+  const example = /(project|built|developed|implemented|deployed|designed|for example|e\.g\.|when i|at my|in my|مشروع|عملت|بنيت|طورت|مثال|لما|في شغلي)/i.test(text);
+  if (example) { score += 1; strengths.push(ar ? 'فيها مثال من خبرتك أو مشروع عملته.' : 'You give an example from your own work or a project.'); }
+  else improvements.push(ar ? 'ضيف مثال محدد من مشروع أو شغل عملته فعلاً.' : 'Add one specific example from a project or job you really did.');
+  if (mentioned.length) { score += 1; strengths.push(ar ? `بتذكر مهارات الوظيفة: ${mentioned.slice(0, 3).join('، ')}.` : `You mention skills from the job: ${mentioned.slice(0, 3).join(', ')}.`); }
+  else improvements.push(ar ? 'اذكر أداة أو مهارة من المطلوبة في الوظيفة.' : 'Mention a tool or skill the job asks for.');
+
+  // 4. Behavioural questions: STAR structure / a result
+  const behavioural = /tell me about a time|describe a (time|situation)|conflict|challenge|mistake|deadline|team|موقف|مشكلة|خلاف|فريق/i.test(question || '');
+  const result = /(result|outcome|reduced|improved|increased|saved|learned|so that|which led|النتيجة|قلل|حسّن|زوّد|وفّر|اتعلمت)/i.test(text) || /\d/.test(text);
+  if (result) { score += 1; strengths.push(ar ? 'بتوضح النتيجة أو اللي اتعلمته.' : 'You explain the result or what you learned.'); }
+  else improvements.push(behavioural
+    ? (ar ? 'استخدم طريقة STAR: الموقف، المطلوب، عملت إيه، والنتيجة.' : 'Use the STAR method: Situation, Task, Action, Result.')
+    : (ar ? 'اختم بالنتيجة أو بالفايدة اللي حصلت.' : 'Finish with the result or the benefit it brought.'));
+
+  return normalizeFeedback({ score, strengths, improvements, improved_answer: '' }, 'local');
+}
+
+export async function generateAnswerFeedback({ analysis, question, howToAnswer, answer, token = null, lang = 'en' }) {
+  try {
+    const data = await apiRequest(API_ENDPOINTS.copilot('answer_feedback'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: copilotBody(analysis, { question, how_to_answer: howToAnswer || '', answer }),
+      token,
+      timeoutMs: 40000,
+    });
+    if (data && data.score !== undefined) return normalizeFeedback(data, 'ai');
+    throw new ApiError('Unexpected feedback format.', { code: 'BAD_FEEDBACK' });
+  } catch (e) {
+    // Session problems must still be shown; anything else falls back to the quick local check.
+    if (e?.isAuthExpired) throw e;
+    return localAnswerFeedback({ question, howToAnswer, answer, analysis, lang });
+  }
 }
